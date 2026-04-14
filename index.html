@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Zifura Cinema</title>
+
+<style>
+body{margin:0;font-family:sans-serif;background:#0b0b0b;color:white}
+
+/* HEADER */
+.header{background:red;padding:15px;text-align:center}
+
+/* MENU */
+.menu{display:flex;gap:10px;overflow:auto;padding:10px;background:#111}
+.menu button{
+padding:8px 15px;border:none;border-radius:20px;
+background:#333;color:white;cursor:pointer
+}
+.menu button.active{background:red}
+
+/* SEARCH */
+.search-box{text-align:center;margin:15px}
+.search-box input{
+width:250px;padding:10px;border-radius:20px;
+border:none;background:#222;color:white
+}
+
+/* INFO */
+.info{text-align:center;margin:10px}
+
+/* ROW */
+.genre{margin:20px}
+.row{display:flex;overflow-x:auto;gap:10px}
+
+/* CARD */
+.card{
+min-width:150px;background:#141414;border-radius:10px;
+overflow:hidden;position:relative
+}
+
+.thumb img{width:100%}
+
+/* OVERLAY */
+.overlay{
+position:absolute;top:0;left:0;right:0;bottom:0;
+display:flex;justify-content:center;align-items:center;
+background:rgba(0,0,0,0.5);opacity:0
+}
+.card:hover .overlay{opacity:1}
+
+/* FAVORIT */
+.fav{
+position:absolute;top:5px;right:5px;
+background:#333;padding:5px;border-radius:50%;
+cursor:pointer
+}
+.fav.active{background:gold}
+
+/* PLAYER */
+.player{
+display:none;position:fixed;top:0;left:0;
+width:100%;height:100%;background:black;
+justify-content:center;align-items:center
+}
+.player iframe{width:90%;height:80%}
+.player span{
+position:absolute;top:20px;right:30px;
+font-size:30px;cursor:pointer
+}
+
+/* MOBILE */
+@media(max-width:600px){
+.card{min-width:120px}
+.search-box input{width:200px}
+}
+</style>
+</head>
+
+<body>
+
+<div class="header"><h2>🎬 ZIFURA CINEMA</h2></div>
+
+<div class="menu" id="menu"></div>
+
+<div class="search-box">
+<input type="text" id="search" placeholder="Cari film..." onkeyup="searchFilm()">
+</div>
+
+<div class="info">
+📺 History: <span id="historyCount">0</span> ⭐ Favorit: <span id="favCount">0</span>
+</div>
+
+<div id="filmContainer"></div>
+
+<div id="player" class="player">
+<span onclick="closeVideo()">✖</span>
+<iframe id="videoFrame"></iframe>
+</div>
+
+<script>
+let films=[
+
+{title:"Ada Apa Dengan Cinta",id:"KUelvxk_aPU",kategori:"Romance"},
+{title:"Mariposa",id:"KOELr574i04",kategori:"Romance"},
+{title:"Dear Nathan",id:"9QXK-qost28",kategori:"Romance"},
+{title:"Crash Landing on You",id:"eXMjTXL2Vks",kategori:"Romance"},
+{title:"Titanic",id:"CyVAgN8UJq8",kategori:"Romance"},
+{title:"The Notebook",id:"mNnSPA13OcM",kategori:"Romance"},
+{title:"Me Before You",id:"oglfOi5ysTU",kategori:"Romance"},
+{title:"Your Name",id:"SGiPDyiKWeg",kategori:"Romance"},
+
+{title:"Imperfect",id:"9gVDNsn5IdI",kategori:"Komedi"},
+{title:"Ngeri Ngeri Sedap",id:"coIrpPnz9jk",kategori:"Komedi"},
+{title:"Warkop DKI Reborn",id:"YfGu5j2f8JE",kategori:"Komedi"},
+{title:"Hantu Kak Limah",id:"DBxLSOqmfJI",kategori:"Komedi"},
+{title:"Polis Evo",id:"OmwXRoR4a7U",kategori:"Komedi"},
+{title:"Parasite",id:"Qqnqd0dw7Go",kategori:"Komedi"},
+{title:"Mr Bean",id:"z1Lga4-BRm8",kategori:"Komedi"},
+{title:"Home Alone",id:"TBDdQ6SHOAs",kategori:"Komedi"},
+{title:"The Mask",id:"FRCgke3qXSk",kategori:"Komedi"},
+
+{title:"KKN Desa Penari",id:"dYYgziLlLjQ",kategori:"Horror"},
+{title:"Train to Busan",id:"IZNQas944sY",kategori:"Horror"},
+{title:"The Call",id:"nq9sz0aaLeI",kategori:"Horror"},
+{title:"The Conjuring",id:"mg6ltGfmMMI",kategori:"Horror"},
+{title:"Annabelle",id:"NjtL83-q1EM",kategori:"Horror"},
+{title:"Insidious",id:"uiogS5HV40I",kategori:"Horror"},
+
+{title:"Demon Slayer",id:"GCJnG6DYEeg",kategori:"Action"},
+{title:"Spirited Away",id:"X-EkKB-KWVo",kategori:"Fantasy"}
+
+];
+
+let favorites=JSON.parse(localStorage.getItem("fav"))||[];
+let history=JSON.parse(localStorage.getItem("history"))||[];
+let currentKategori="Semua";
+
+/* MENU */
+function renderMenu(){
+let kategori=["Semua",...new Set(films.map(f=>f.kategori)),"Favorit","History"];
+let html="";
+kategori.forEach(k=>{
+html+=`<button onclick="filterKategori('${k}')" 
+class="${k==currentKategori?'active':''}">${k}</button>`;
+});
+document.getElementById("menu").innerHTML=html;
+}
+
+/* FILTER */
+function filterKategori(k){
+currentKategori=k;
+renderMenu();
+renderFilms();
+}
+
+/* RENDER */
+function renderFilms(){
+let list=films;
+
+if(currentKategori=="Favorit"){
+list=films.filter(f=>favorites.includes(f.id));
+}
+else if(currentKategori=="History"){
+list=films.filter(f=>history.includes(f.id));
+}
+else if(currentKategori!="Semua"){
+list=films.filter(f=>f.kategori==currentKategori);
+}
+
+let keyword=document.getElementById("search").value.toLowerCase();
+list=list.filter(f=>f.title.toLowerCase().includes(keyword));
+
+let grouped={};
+list.forEach(f=>{
+if(!grouped[f.kategori]) grouped[f.kategori]=[];
+grouped[f.kategori].push(f);
+});
+
+let html="";
+for(let g in grouped){
+html+=`<div class="genre"><h3>${g}</h3><div class="row">`;
+
+grouped[g].forEach(f=>{
+let fav=favorites.includes(f.id)?"active":"";
+
+html+=`
+<div class="card">
+<div class="fav ${fav}" onclick="toggleFav('${f.id}')">⭐</div>
+
+<div class="thumb" onclick="playVideo('${f.id}')">
+<img src="https://img.youtube.com/vi/${f.id}/hqdefault.jpg"
+onerror="this.src='https://via.placeholder.com/300x200?text=No+Image'">
+<div class="overlay">▶</div>
+</div>
+
+<div style="padding:5px">${f.title}</div>
+</div>`;
+});
+
+html+="</div></div>";
+}
+
+document.getElementById("filmContainer").innerHTML=html;
+}
+
+/* PLAY */
+function playVideo(id){
+document.getElementById("player").style.display="flex";
+document.getElementById("videoFrame").src="https://www.youtube.com/embed/"+id+"?autoplay=1";
+
+if(!history.includes(id)){
+history.push(id);
+localStorage.setItem("history",JSON.stringify(history));
+updateInfo();
+}
+}
+
+/* CLOSE */
+function closeVideo(){
+document.getElementById("player").style.display="none";
+document.getElementById("videoFrame").src="";
+}
+
+/* FAVORIT */
+function toggleFav(id){
+favorites.includes(id)?
+favorites=favorites.filter(f=>f!==id):
+favorites.push(id);
+
+localStorage.setItem("fav",JSON.stringify(favorites));
+renderFilms();
+updateInfo();
+}
+
+/* SEARCH */
+function searchFilm(){
+renderFilms();
+}
+
+/* INFO */
+function updateInfo(){
+document.getElementById("favCount").innerText=favorites.length;
+document.getElementById("historyCount").innerText=history.length;
+}
+
+/* INIT */
+renderMenu();
+renderFilms();
+updateInfo();
+</script>
+
+</body>
+</html>
